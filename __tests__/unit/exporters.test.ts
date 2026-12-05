@@ -57,6 +57,8 @@ describe('exporters', () => {
 
   let getContextSpy: ReturnType<typeof vi.spyOn>;
   let canvasToBlobSpy: ReturnType<typeof vi.spyOn>;
+  let urlCreateObjectUrlSpy: ReturnType<typeof vi.spyOn>;
+  let urlRevokeObjectUrlSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
     toBlobMock.mockReset();
@@ -67,12 +69,20 @@ describe('exporters', () => {
     canvasToBlobSpy = vi
       .spyOn(HTMLCanvasElement.prototype, 'toBlob')
       .mockImplementation((cb) => cb(new Blob(['fake'], { type: 'image/png' })));
+    // jsdom's URL.createObjectURL expects a jsdom internal Blob and throws on
+    // Node Blobs; stub both URL object methods for these unit tests.
+    urlCreateObjectUrlSpy = vi
+      .spyOn(URL, 'createObjectURL')
+      .mockImplementation(() => 'blob:mock-object-url');
+    urlRevokeObjectUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
   });
 
   afterEach(() => {
     document.body.innerHTML = '';
     getContextSpy?.mockRestore();
     canvasToBlobSpy?.mockRestore();
+    urlCreateObjectUrlSpy?.mockRestore();
+    urlRevokeObjectUrlSpy?.mockRestore();
     vi.restoreAllMocks();
   });
 
